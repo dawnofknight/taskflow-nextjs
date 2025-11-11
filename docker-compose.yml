@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-manager-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/dev.db
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-this-in-production}
+      - SEED_DB=${SEED_DB:-false}
+    volumes:
+      # Mount volume for SQLite database persistence
+      - sqlite-data:/app/data
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  # Optional: Development version with hot reload
+  app-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: task-manager-app-dev
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=file:/app/data/dev.db
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-this-in-production}
+      - SEED_DB=true
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+      - sqlite-data-dev:/app/data
+    command: pnpm dev
+    restart: unless-stopped
+    networks:
+      - app-network
+    profiles:
+      - dev
+
+volumes:
+  sqlite-data:
+    driver: local
+  sqlite-data-dev:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
